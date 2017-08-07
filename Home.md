@@ -19,13 +19,7 @@
 
 # Overview
 
-This wiki page will go over various methods of detecting audio events and links to helpful references. For previous work with the microphone and audio event detection, please refer to the following pages
-
-> https://github.gatech.edu/llerner3/vip/wiki/Train-Detection#microphone - What this page is built from
-
-> https://github.gatech.edu/llerner3/vip/wiki/%5Bv1.0%5D-Microphone - Working with the mic and zedboard
-
-> https://github.gatech.edu/llerner3/vip/wiki/Audio-sensor - Same topic, but can't find the code it references
+This wiki page will go over various methods of detecting audio events and links to helpful references.
 
 The primary event that we were concerned about when writing this page was train detection, but with the right detection values any event that generates unique audio can be found.
 
@@ -37,7 +31,7 @@ The python code we are using with the microphone records audio in 16 bit mono. Y
 
 After you have recorded samples of an event you are trying to detect, you can do some preliminary analysis with the plugins that you just downloaded. Highlight a section of audio and go to Analyze->ACX Check. This will return something similar to this image:
 
-[[images/general_design/AudioEventDetection/acx_capture.png]]
+[[images/acx_capture.png]]
 
 This can be helpful when attempting to verify that your python code is returning correct dB and RMS values. 
 
@@ -166,25 +160,20 @@ for i in range(int(howManyChunks)):
 ```
 ### Example Car Detection
 
-During the summer of 2017 we went to get audio data from Decatur multiple times. Most of this audio was just ambient noise while waiting for a train. However, due to our proximity to the road, it provided reasonable data for car audio analysis. Here is an overview of a [15 minute segment](https://github.gatech.edu/llerner3/vip/wiki/doc/general_design/trainDocsAndAudio/6-9-17.wav) that we gathered on 6/9/17:
+During the summer of 2017 we went to get audio data from Decatur multiple times. Most of this audio was just ambient noise while waiting for a train. However, due to our proximity to the road, it provided reasonable data for car audio analysis. Here is an overview of a 15 minute segment that we gathered on 6/9/17:
 
-<p>
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/6-9-17_overview.jpg">
-</p>
+[[images/6-9-17_overview.jpg]]
 
-Most of the spikes that you see are cars passing by, with there being around 4 events that are marta trains. To check the validity of the audio event detection method we are using, I decided to use a small segment of this data that contained 7 cars to see if it detected them. Here is an overview of this segment. Here is the [audio](https://github.gatech.edu/llerner3/vip/wiki/doc/general_design/trainDocsAndAudio/cars.wav)
 
-<p>
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/cars.jpg">
-</p>
+Most of the spikes that you see are cars passing by, with there being around 4 events that are marta trains. To check the validity of the audio event detection method we are using, I decided to use a small segment of this data that contained 7 cars to see if it detected them. Here is an overview of this segment. 
+
+[[images/cars.jpg]]
 
 You can see that there are around 7 dominant peaks. Just eyeballing the data it appears to me that an average car event lasts for around one second. Therefore, I changed the window size of the code to be 1 second and tried different values for the RMS multiplier, with 1.75x detecting 7 audio events. Here is where I heard the audio (circles) vs where the code recognized an event (shaded squares) above the threshold, the graph of the events from the code, and the output of the program:
 
-<p>
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/analysis.jpg">
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/CarDetection.png">
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/outputEvents.jpg">
-</p>
+[[images/analysis.jpg]]
+[[images/CarDetection.png]]
+[[images/outputEvents.jpg]]
 
 This is just a preliminary analysis. Running the same code over a different chunk containing 7 cars only results in 4 cars being detected. Instead of looking just at segments in time, we should apply a window to the data to allow for events that overlap boundaries. It will also require additional tweaking of the parameters. 
 
@@ -192,7 +181,7 @@ This is just a preliminary analysis. Running the same code over a different chun
 
 We saw from our previous example that the code was detecting events that were the same as two separate events, this is the product of not taking temporal locality into account. We also desired to see how applying an overlapping window over the event would change the outcome of the detection. In order to achieve these goals, we have modified the existing RMS detection code to implement these features. 
 
-For testing purposes we have implemented two different functions. The first function implements the RMS detection protocol from above, yet links events that are within one window of each other. We are not using a hamming window, nor are we doing overlapping analysis of the frames. The second function is the same as the first, with the exception of overlapping the windows by 50%. The code for both can be located in the spring 2017 branch of the code repo, under trainDetection/sensorScripts/mic.py. Here is the code for the second :
+For testing purposes we have implemented two different functions. The first function implements the RMS detection protocol from above, yet links events that are within one window of each other. We are not using a hamming window, nor are we doing overlapping analysis of the frames. The second function is the same as the first, with the exception of overlapping the windows by 50%. Here is the code for the second :
 
 ```python
 def rmsAnalysisOverlapping():
@@ -276,19 +265,15 @@ def rmsAnalysisOverlapping():
 
 Here are the results of the changes:
 
-<p>
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/carSig-NoOverlap.png">
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/carSig-Overlap.png">
-</p>
+[[images/carSig-NoOverlap.png]]
+[[images/carSig-Overlap.png]]
 
 As you can see, we still are only detecting 4 of the 7 car events using these parameters or otherwise stated, have an accuracy of ~57%. However, we are now correctly identifying unique events, whereas before we were not. 
 
 Using the volume analysis techniques over the entire audio file from 6-9-17, the number of events detected is 67 or 69 depending on if the implementation is the first or second function. Here are the graphs of the results.
 
- <p>
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/func1-6-9-17.png">
- <img src = "https://github.gatech.edu/llerner3/vip/wiki/images/general_design/AudioEventDetection/func2-6-9-17.png">
-</p>
+ [[images/func1-6-9-17.png]]
+[[images/func2-6-9-17.png]]
 
 By going back and labeling the recording data (read more in the audio classifier section), we have determined that there are ~117 car events in the entire clip. Making our best prediction function ~59% accurate. 
 
@@ -358,8 +343,8 @@ This wiki page just goes over the details pertaining to the specific classifier 
 In order to train a classifier, we needed labelled data. Therefore, we went back to the [audio data](https://github.gatech.edu/llerner3/vip/wiki/doc/general_design/trainDocsAndAudio/6-9-17.wav) that was captured earlier in the summer. We used [wave surfer](https://sourceforge.net/projects/wavesurfer/) to label the data following [this guide](http://www.speech.zone/exercises/digit-recogniser/speaker-dependent-system/collect-and-label-the-data/). This produced a [file of labels](https://github.gatech.edu/llerner3/vip/images/general_design/AudioEventDetection/6-9-17-label.lab). The class names were either 'car' or 'junk. The audio segment can then be split on these label boundaries. Unfortunately, this produces a group of files with numbers in front of the class label. Using a python script we renamed these to just the class name + instance number. Here is the code to do so:
 
 ```python
-filePath = 'C:\\Users\\Gersemi\\Desktop\\sound_files\\6-9-17-label'
-classifyPath = 'C:\\Users\\Gersemi\\Desktop\\sound_files\\6-9-17-label\\'
+filePath = 'C:\\Users\\...'
+classifyPath = 'C:\\Users\\...'
 
 def renameFiles():
 
@@ -537,19 +522,17 @@ print('Number True: "%s", Number False: "%s"\n\n' % (numTrue,numFalse))
 
 This is the output of y_test on the classifier:
 
-[[images/general_design/AudioEventDetection/linearPred.png]]
+[[images/linearPred.png]]
 
 We can now try the same system using different algorithms. Here are the following results:
 
 Note that with a different kernel, the algorithm was not able to separate the boundaries of the two classes. 
 
-[[images/general_design/AudioEventDetection/svmRBFOutput.png]]
+[[images/svmRBFOutput.png]]
 
-[[images/general_design/AudioEventDetection/kneightborsOutput.png]]
+[[images/kneightborsOutput.png]]
 
-[[images/general_design/AudioEventDetection/decisionTreeOutput.png]]
+[[images/decisionTreeOutput.png]]
 
 This is using the a weighted sum of the probabilities of the three previous outputs to determine the class. 
-[[images/general_design/AudioEventDetection/votingOutput.png]]
-
-For the full code implementing all the classifiers, please [look here](https://github.gatech.edu/llerner3/vip/tree/VIP_Spring2017/TrainDetecton/sensorScripts). This also includes a random forest to find the most relevant features that is not working 100% yet.
+[[images/votingOutput.png]]
